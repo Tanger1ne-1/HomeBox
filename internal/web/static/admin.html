@@ -1359,14 +1359,32 @@
         doDeletePaths(Array.from(selected));
       });
 
-      // 鼠标侧键（后退 button 3）返回上级目录；前键 button 4 屏蔽默认导航。
+      // 逐层关闭当前打开的浮层（预览 / 文本编辑 / 聊天管理 / 搜索 / 帮助 / 右键菜单），
+      // 返回是否关闭了某一层。
+      function closeTopLayer() {
+        if (!$('preview').classList.contains('hidden')) { closePreview(); return true; }
+        if (!$('text-editor').classList.contains('hidden')) { closeTextEditor(); return true; }
+        if (!$('chat-manager').classList.contains('hidden')) { closeChatManager(); return true; }
+        if (!$('search-overlay').classList.contains('hidden')) { closeSearch(); return true; }
+        if (!$('help-overlay').classList.contains('hidden')) { $('help-overlay').classList.add('hidden'); return true; }
+        if (!$('ctx-menu').classList.contains('hidden')) { hideCtxMenu(); return true; }
+        return false;
+      }
+
+      // 鼠标侧键（后退 button 3）：先退出预览等浏览状态，再在非文件页时回到文件页，
+      // 最后才返回上级目录；前键 button 4 屏蔽默认导航。
       function onAuxButton(e) {
-        if (e.button === 3 || e.button === 4) {
-          e.preventDefault();
-          if (e.type === 'mousedown' && e.button === 3 && current !== '/') {
-            clearSelection();
-            load(parentPath(current));
-          }
+        if (e.button !== 3 && e.button !== 4) return;
+        e.preventDefault();
+        if (e.type !== 'mousedown' || e.button !== 3) return;
+        if (closeTopLayer()) return;
+        if ($('pane-files').classList.contains('hidden')) {
+          switchTab('files');
+          return;
+        }
+        if (current !== '/') {
+          clearSelection();
+          load(parentPath(current));
         }
       }
       document.addEventListener('mousedown', onAuxButton);
